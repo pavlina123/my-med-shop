@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>MedPremium Delivery</title>
+    <style>
+        :root { --green: #00b894; --dark: #2d3436; --shadow: 0 10px 30px rgba(0,0,0,0.1); }
+        body { font-family: 'Inter', sans-serif; background: #f8fafc; margin: 0; padding-bottom: 100px; }
+        .header { background: white; padding: 20px; text-align: center; box-shadow: var(--shadow); position: sticky; top: 0; z-index: 100; }
+
+        /* Сетка */
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 20px; padding: 30px; max-width: 1200px; margin: 0 auto; }
+        .card { background: white; padding: 20px; border-radius: 20px; text-align: center; cursor: pointer; transition: 0.3s; box-shadow: var(--shadow); }
+        .card:hover { transform: scale(1.03); }
+        .card img { width: 100px; margin-bottom: 15px; }
+
+        /* Модальное окно */
+        #modal { display: none; position: fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.6); z-index:1000; align-items:center; justify-content:center; }
+        .modal-content { background:white; padding:40px; border-radius:30px; max-width:500px; width:90%; position:relative; text-align: center; }
+
+        /* Секция оформления */
+        .checkout { max-width: 800px; margin: 40px auto; background: white; padding: 40px; border-radius: 30px; box-shadow: var(--shadow); }
+        .selected-item { display: flex; justify-content: space-between; padding: 10px; border-bottom: 1px solid #eee; }
+
+        .courier-card { border: 2px solid var(--green); padding: 15px; border-radius: 15px; margin: 20px 0; display: flex; align-items: center; gap: 20px; }
+        .courier-img { width: 60px; height: 60px; background: #eee; border-radius: 50%; }
+
+        input { width: 100%; padding: 15px; margin: 10px 0; border: 1px solid #ddd; border-radius: 12px; }
+        .btn-pay { background: var(--green); color: white; border: none; width: 100%; padding: 20px; border-radius: 15px; font-size: 18px; cursor: pointer; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <h1>💊 MED-PREMIUM <span style="color:var(--green)">DELIVERY</span></h1>
+    <p>Нажми на товар, чтобы узнать подробности</p>
+</div>
+
+<div class="grid">
+    <div th:each="p : ${items}" class="card" th:onclick="showInfo([[${p.name}]], [[${p.price}]], [[${p.img}]], [[${p.description}]])">
+        <img th:src="${p.img}">
+        <h3 th:text="${p.name}"></h3>
+        <b th:text="${p.price} + ' тенге'"></b>
+    </div>
+</div>
+
+<div id="modal">
+    <div class="modal-content">
+        <button onclick="closeModal()" style="position:absolute; top:20px; right:20px; border:none; background:none; font-size:24px; cursor:pointer;">&times;</button>
+        <img id="m-img" src="" width="150">
+        <h2 id="m-name"></h2>
+        <p id="m-desc" style="color:#636e72"></p>
+        <h3 id="m-price" style="color:var(--green)"></h3>
+        <button class="btn-pay" onclick="addToOrder()">ВЫБРАТЬ ДЛЯ ЗАКАЗА</button>
+    </div>
+</div>
+
+<div class="checkout">
+    <h2>🚚 Оформление доставки</h2>
+
+    <div id="selected-list">
+        <p style="color:#b2bec3">Вы еще не выбрали ни одного товара...</p>
+    </div>
+
+    <div class="courier-card">
+        <div class="courier-img">
+            <img src="https://cdn-icons-png.flaticon.com/512/1055/1055644.png" width="60">
+        </div>
+        <div>
+            <strong>Ваш курьер: Александр</strong><br>
+            <small>⭐ Рейтинг: 4.9 | Авто: Hyundai Solaris</small><br>
+            <span style="color:var(--green)">● На связи</span>
+        </div>
+    </div>
+
+    <input type="text" id="addr" placeholder="Адрес доставки">
+    <input type="text" id="card" placeholder="Номер карты (16 цифр)">
+    <div style="display:flex; gap:10px;">
+        <input type="text" placeholder="Срок">
+        <input type="password" placeholder="CVV">
+    </div>
+
+    <div id="total" style="font-size: 24px; font-weight: bold; margin: 20px 0;">Итого: 0 тенге</div>
+    <button class="btn-pay" onclick="finish()">ОПЛАТИТЬ И ВЫЗВАТЬ КУРЬЕРА</button>
+</div>
+
+<script>
+    let currentItem = {};
+    let selectedItems = [];
+    let totalSum = 0;
+
+    function showInfo(name, price, img, desc) {
+        currentItem = {name, price, img, desc};
+        document.getElementById('m-name').innerText = name;
+        document.getElementById('m-price').innerText = price + " ₽";
+        document.getElementById('m-desc').innerText = desc;
+        document.getElementById('m-img').src = img;
+        document.getElementById('modal').style.display = 'flex';
+    }
+
+    function closeModal() { document.getElementById('modal').style.display = 'none'; }
+
+    function addToOrder() {
+        selectedItems.push(currentItem);
+        updateUI();
+        closeModal();
+    }
+
+    function updateUI() {
+        const list = document.getElementById('selected-list');
+        list.innerHTML = "";
+        totalSum = 0;
+        selectedItems.forEach(item => {
+            list.innerHTML += `<div class="selected-item"><span>${item.name}</span><b>${item.price} ₽</b></div>`;
+            totalSum += item.price;
+        });
+        document.getElementById('total').innerText = "Итого: " + totalSum + " тенге";
+    }
+
+    function finish() {
+        const card = document.getElementById('card').value;
+        if (selectedItems.length === 0) return alert("Сначала выберите товары!");
+        if (card.length !== 16) return alert("Введите 16 цифр карты!");
+
+        alert("✅ ОПЛАЧЕНО!\nКурьер Александр уже выезжает в аптеку.\nСумма: " + totalSum + " ₽");
+    }
+</script>
+
+</body>
+</html>
