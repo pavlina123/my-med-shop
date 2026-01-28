@@ -12,32 +12,33 @@ public class OrderService {
 
     public boolean validateOrder(String name, String address, String cardNumber) {
 
-        logger.info("Начат анализ заказа: name='{}', address='{}', card='{}'",
-                name, address, cardNumber);
+        // Маскируем номер карты: оставляем только последние 4 цифры
+        String maskedCard = (cardNumber != null && cardNumber.length() >= 4)
+                ? "**** **** **** " + cardNumber.substring(cardNumber.length() - 4)
+                : "INVALID_CARD";
 
-        logger.debug("Проверка корректности имени");
+        logger.info("Начат анализ заказа: покупатель='{}', адрес='{}', карта='{}'",
+                name, address, maskedCard);
 
+        logger.debug("Шаг 1: Проверка имени пользователя");
         if (name == null || name.trim().isEmpty() || name.length() < 2) {
-            logger.error("Ошибка валидации: имя пустое или слишком короткое");
+            logger.error("Ошибка валидации: имя '{}' пустое или слишком короткое", name);
             return false;
         }
 
-        logger.debug("Проверка адреса доставки");
-
+        logger.debug("Шаг 2: Проверка адреса доставки");
         if (address == null || address.trim().length() < 10) {
-            logger.warn("Некорректный адрес доставки: '{}'", address);
+            logger.warn("Внимание: указан подозрительный адрес: '{}'", address);
             return false;
         }
 
-        logger.debug("Проверка номера банковской карты");
-
+        logger.debug("Шаг 3: Проверка платежных данных");
         if (cardNumber == null || !cardNumber.matches("\\d{16}")) {
-            logger.error("Ошибка оплаты: номер карты некорректный");
+            logger.error("Критическая ошибка оплаты: формат карты {} неверный", maskedCard);
             return false;
         }
 
-        logger.info("Заказ успешно проверен и передан курьеру Александру");
-
+        logger.info("Проверка завершена успешно. Заказ передан в службу доставки.");
         return true;
     }
 }
